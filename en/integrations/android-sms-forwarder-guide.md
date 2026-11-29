@@ -20,7 +20,7 @@ CubePay forwards messages from your selected banks using **internet forwarding**
 
 Requires **Android 5.0+**. Install over the previous official version; do not uninstall it. Build 104 uses the same application ID and signing certificate. This release does not enforce an update.
 
-🔒 **SHA-256:** `8dd35d646963482687ed1018885c32f7192057633dc60fa03870e6838e1c10e8`
+🔒 **SHA-256:** `6c583fe829bdd2bbf938328483d732983b777495cc0677f5ad6d1c368f16b055`
 
 The download URL is stable. The [release page](https://github.com/cubepy/cubepay-doc/releases/tag/android-latest) identifies the public file. See the installed version and build code in app settings.
 
