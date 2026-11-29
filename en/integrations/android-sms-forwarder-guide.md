@@ -4,7 +4,7 @@
 
 > 📖 **[CubePay help center (Persian)](https://cubevps.ir/panel/help/)** — Searchable, mobile-friendly guides; no sign-in required.
 
-Public version: **3.0.2, build 100**. Guide updated November 23, 2026.
+Public version: **3.1.0, build 104**. Guide updated November 29, 2026.
 
 Version 3 refreshes the interface with consistent slate/gold surfaces, clearer controls and readable light/dark palettes. From right to left the bottom tabs are Merchant, Diagnostics, Reports and Bank settings. Existing settings, recognition and forwarding behavior are preserved.
 
@@ -18,7 +18,7 @@ CubePay forwards messages from your selected banks using **internet forwarding**
 
 [Download the official CubePay.apk](https://github.com/cubepy/cubepay-doc/releases/download/android-latest/CubePay.apk)
 
-Requires **Android 5.0+**. Install over the previous official version; do not uninstall it. Build 100 uses the same application ID and signing certificate. This release does not enforce an update.
+Requires **Android 5.0+**. Install over the previous official version; do not uninstall it. Build 104 uses the same application ID and signing certificate. This release does not enforce an update.
 
 🔒 **SHA-256:** `8dd35d646963482687ed1018885c32f7192057633dc60fa03870e6838e1c10e8`
 
@@ -36,7 +36,15 @@ Filter edits, toggles and deletion remain drafts until **Save and apply**. The f
 
 The exact test report automatically scrolls into view with details expanded. “SMS: not selected in this test” describes only that report, not the filter’s saved switch. Back navigation warns about unsaved changes; recreation restores drafts without activating them.
 
-[3.0.2 release details (Persian)](../../releases/android-v3.0.2.md)
+[3.1.0 release details (Persian)](../../releases/android-v3.1.0.md)
+
+## 🏦 Per-bank connection health
+
+At the top of **Merchant**, each bank has separate **internet** and **SMS** states. Cards read saved settings and the last 300 local reports. With no matching report, the state is “not checked yet”; silence alone never marks a bank disconnected.
+
+The bank’s action opens its affected report, permission or settings. **Recheck reception** only queries the existing test receipt and never resends. A new test still requires destination and SMS-cost confirmation.
+
+A receipt proves reception at the time of that test. Old results do not validate changed settings, a new payment or order fulfillment. Configure both internet and SMS for better delivery resilience; the app never enables either automatically.
 
 ## 🏦 Easy bank setup
 
