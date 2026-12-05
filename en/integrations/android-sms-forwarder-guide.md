@@ -4,7 +4,7 @@
 
 > 📖 **[CubePay help center (Persian)](https://cubevps.ir/panel/help/)** — Searchable, mobile-friendly guides; no sign-in required.
 
-Public version: **3.1.0, build 104**. Guide updated November 29, 2026.
+Public version: **3.1.1, build 106**. Guide updated December 5, 2026.
 
 Version 3 refreshes the interface with consistent slate/gold surfaces, clearer controls and readable light/dark palettes. From right to left the bottom tabs are Merchant, Diagnostics, Reports and Bank settings. Existing settings, recognition and forwarding behavior are preserved.
 
@@ -18,9 +18,9 @@ CubePay forwards messages from your selected banks using **internet forwarding**
 
 [Download the official CubePay.apk](https://github.com/cubepy/cubepay-doc/releases/download/android-latest/CubePay.apk)
 
-Requires **Android 5.0+**. Install over the previous official version; do not uninstall it. Build 104 uses the same application ID and signing certificate. This release does not enforce an update.
+Requires **Android 5.0+**. Install over the previous official version; do not uninstall it. Build 106 uses the same application ID and signing certificate. This release does not enforce an update.
 
-🔒 **SHA-256:** `6c583fe829bdd2bbf938328483d732983b777495cc0677f5ad6d1c368f16b055`
+🔒 **SHA-256:** `1aa13e58ba2615f73ea2d7185c3a868e0c52e29eb3dbe65ee140f9d12187662e`
 
 The download URL is stable. The [release page](https://github.com/cubepy/cubepay-doc/releases/tag/android-latest) identifies the public file. See the installed version and build code in app settings.
 
@@ -36,7 +36,7 @@ Filter edits, toggles and deletion remain drafts until **Save and apply**. The f
 
 The exact test report automatically scrolls into view with details expanded. “SMS: not selected in this test” describes only that report, not the filter’s saved switch. Back navigation warns about unsaved changes; recreation restores drafts without activating them.
 
-[3.1.0 release details (Persian)](../../releases/android-v3.1.0.md)
+[3.1.1 release details (Persian)](../../releases/android-v3.1.1.md)
 
 ## 🏦 Per-bank connection health
 
@@ -68,9 +68,9 @@ Simultaneous forwarding sends chargeable SMS even when internet is available; it
 
 ## Device status, message details and support reports
 
-**Diagnostics** immediately shows required permissions, filters, queue counts and the latest recorded message without sign-in. Expand device and battery details in place. These are local records, not a live connectivity test or payment confirmation.
+**Diagnostics** shows one relevant corrective action. Expand **Device status details** to see permissions, filters and queue counts. Build 106 improves Persian typography and explains each action. These are local records, not a live connectivity test or payment confirmation.
 
-Expand the latest message to see recognition and individual destination results, HTTP codes and attempts. Open **All messages in Reports** for full history. Successful transport alone does not confirm an invoice.
+Expand the latest message to see recognition and individual destination results, HTTP codes and attempts. Open **View all messages** for full history. Successful transport alone does not confirm an invoice.
 
 The small **Support report** action previews the latest 15 records before explicit copy or sharing. Reports exclude message text, amounts, numbers, filter names, URLs and tokens. A report for the latest message is also available within its stages. Nothing is automatically sent to support.
 
