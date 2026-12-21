@@ -1,3 +1,7 @@
+## 2026-12-21 — Merchant payment status
+
+Added the optional [merchant lookup](./docs/API-REFERENCE.md#merchant-payment-status) guide with PHP, Python and Node.js examples. Availability depends on server rollout.
+
 ## 2026-12-21 — Card payment status
 
 Added [status lookup examples](./docs/API-REFERENCE.md#check-payment-status) for cURL and Node.js, explained when to verify a payment, and documented `GET /smspay/status.php` in OpenAPI.

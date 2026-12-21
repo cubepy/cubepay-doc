@@ -14,7 +14,7 @@ This file has the complete technical details of the API (for those working direc
 
 To use the API you need an **API Token**. You get this token from the merchant management bot (`@cubepy_bot`) after registering and having your account approved.
 
-Send the token in the header when creating or verifying a payment. [Check payment status](#check-payment-status) works without a token.
+Send the token for creation, verification and [merchant status lookup](#merchant-payment-status). [Check payment status](#check-payment-status) works without a token.
 
 ```
 Authorization: Bearer YOUR_API_TOKEN
@@ -83,6 +83,58 @@ POST https://cubevps.ir/smspay/api/create-payment.php
   "message": "Invalid amount (Rial, minimum 1000)."
 }
 ```
+
+---
+
+## Merchant payment status
+
+> Optional endpoint available after server rollout. Existing integrations can continue unchanged. Keep your current flow until activation is confirmed.
+
+For a bot’s “Check payment” button, send this request from your backend. Keep the token server-side and use the authority stored for the current buyer’s order.
+
+```http
+POST https://cubevps.ir/smspay/api/payment-status.php
+Authorization: Bearer YOUR_API_TOKEN
+Content-Type: application/json
+
+{"authority":"0123456789abcdef0123456789abcdef0123456789abcdef01"}
+```
+
+Equivalent v1 path `/smspay/api/v1/payment-status.php`
+
+This returns a card invoice snapshot immediately and leaves verification available. Each merchant can only see their own invoices. Live and sandbox tokens access their respective environments.
+
+```json
+{
+  "success": true,
+  "status": "pending",
+  "order_id": "ORD123",
+  "amount": 200000,
+  "is_test": false,
+  "seconds_left": 240,
+  "receipt_rejected": false
+}
+```
+
+**Lookup success alone never authorizes delivery.** Wait for a pending invoice. On `paid`, call `verify-payment.php` on your backend with the same merchant token. For real fulfillment require a live invoice, a successful verification and matching order ID and original amount in rials. Fulfill once. Reconcile `verified` against local delivery records. Stop polling on `expired` or `failed`.
+
+| HTTP | Meaning and action |
+|---|---|
+| 401 / 403 | Check the token and merchant activation. |
+| 404 | No matching invoice in this account and environment. For new deployments confirm availability too. |
+| 405 / 422 | Use POST and a valid authority in the JSON body. |
+| 429 | If rate limiting is active, wait the number of seconds in `Retry-After`. The lookup quota is separate from creation and verification. |
+| 503 | Status unknown. Retry with backoff. |
+
+### Runnable bot examples
+
+Set `CUBEPAY_API_TOKEN` and `CUBEPAY_AUTHORITY`. Each example makes a single request and prints the environment and status.
+
+| Example | Run |
+|---|---|
+| [PHP 8.1+ (cURL)](./examples/payment-status.php) | `php payment-status.php` |
+| [Python 3.9+](./examples/payment-status.py) | `python3 payment-status.py` |
+| [Node.js 18+](./examples/payment-status.mjs) | `node payment-status.mjs` |
 
 ---
 
