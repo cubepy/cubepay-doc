@@ -54,8 +54,8 @@ paths:
                 $ref: "#/components/schemas/CreatePaymentResponse"
               example:
                 success: true
-                authority: "bdc9e0497c121d6187750d53798dae81"
-                payment_link: "https://cubevps.ir/smspay/pay.php?authority=bdc9e0497c121d6187750d53798dae81"
+                authority: "0123456789abcdef0123456789abcdef0123456789abcdef01"
+                payment_link: "https://cubevps.ir/smspay/pay.php?authority=0123456789abcdef0123456789abcdef0123456789abcdef01"
                 pay_amount: 200720
                 pay_amount_toman: 20072
         "401":
@@ -68,6 +68,64 @@ paths:
           description: Insufficient balance in the fee wallet
         "503":
           description: The concurrent-invoice capacity is full
+
+  /smspay/status.php:
+    get:
+      tags: [Payment]
+      operationId: getCardPaymentStatus
+      security: []
+      summary: Check card payment status
+      description: >
+        Pending invoices may take up to 20 seconds to respond by default.
+        A successful lookup only reports status. Call verify-payment.php before fulfillment.
+      parameters:
+        - name: authority
+          in: query
+          required: true
+          description: Identifier saved when creating the invoice
+          schema:
+            type: string
+            pattern: '^[a-f0-9]{50}$'
+          example: "0123456789abcdef0123456789abcdef0123456789abcdef01"
+        - name: known_status
+          in: query
+          description: Last observed invoice status
+          schema:
+            type: string
+          example: pending
+      responses:
+        "200":
+          description: Invoice status retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, status, seconds_left, receipt_rejected, redirect]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  status:
+                    type: string
+                    enum: [pending, paid, verified, expired, failed]
+                  seconds_left:
+                    type: integer
+                    minimum: 0
+                  receipt_rejected:
+                    type: boolean
+                  redirect:
+                    type: string
+                    nullable: true
+              example:
+                success: true
+                status: pending
+                seconds_left: 240
+                receipt_rejected: false
+                redirect: null
+        "404":
+          description: Invoice not found
+        "422":
+          description: Missing or invalid authority
 
   /smspay/api/verify-payment.php:
     post:
@@ -83,7 +141,7 @@ paths:
             schema:
               $ref: "#/components/schemas/VerifyPaymentRequest"
             example:
-              authority: "bdc9e0497c121d6187750d53798dae81"
+              authority: "0123456789abcdef0123456789abcdef0123456789abcdef01"
       responses:
         "200":
           description: Transaction verified successfully (first time)
@@ -105,6 +163,8 @@ paths:
           description: The transaction expired or failed
         "404":
           description: No such transaction found
+        "422":
+          description: Missing or invalid authority
 
   /pay/create-order.php:
     post:
@@ -141,7 +201,7 @@ paths:
                     success: true
                     method: "card"
                     pay_page_url: "https://cubevps.ir/smspay/pay.php?authority=bdc9e0497c..."
-                    authority: "bdc9e0497c121d6187750d53798dae81"
+                    authority: "0123456789abcdef0123456789abcdef0123456789abcdef01"
                 crypto:
                   summary: Crypto-only path
                   value:
@@ -310,6 +370,7 @@ components:
           type: boolean
         authority:
           type: string
+          pattern: '^[a-f0-9]{50}$'
           description: Unique transaction code
         payment_link:
           type: string
@@ -328,6 +389,7 @@ components:
       properties:
         authority:
           type: string
+          pattern: '^[a-f0-9]{50}$'
           description: The code returned by the create-transaction step
 
     VerifyPaymentResponse:

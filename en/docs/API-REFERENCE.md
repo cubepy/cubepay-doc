@@ -14,7 +14,7 @@ This file has the complete technical details of the API (for those working direc
 
 To use the API you need an **API Token**. You get this token from the merchant management bot (`@cubepy_bot`) after registering and having your account approved.
 
-The token must be sent in the header of every request like this:
+Send the token in the header when creating or verifying a payment. [Check payment status](#check-payment-status) works without a token.
 
 ```
 Authorization: Bearer YOUR_API_TOKEN
@@ -52,8 +52,8 @@ POST https://cubevps.ir/smspay/api/create-payment.php
 ```json
 {
   "success": true,
-  "authority": "bdc9e0497c121d6187750d53798dae81",
-  "payment_link": "https://cubevps.ir/smspay/pay.php?authority=bdc9e0497c121d6187750d53798dae81",
+  "authority": "0123456789abcdef0123456789abcdef0123456789abcdef01",
+  "payment_link": "https://cubevps.ir/smspay/pay.php?authority=0123456789abcdef0123456789abcdef0123456789abcdef01",
   "pay_amount": 200720,
   "pay_amount_toman": 20072,
   "card": {
@@ -83,6 +83,88 @@ POST https://cubevps.ir/smspay/api/create-payment.php
   "message": "Invalid amount (Rial, minimum 1000)."
 }
 ```
+
+---
+
+## Check payment status
+
+For a bot’s “Check payment” button, save the `authority` returned by `create-payment.php` with the order and query it from your server. This card payment endpoint requires no merchant token. Keep the invoice link and identifier private.
+
+```http
+GET https://cubevps.ir/smspay/status.php?authority=AUTHORITY
+```
+
+Replace `AUTHORITY` with the actual invoice identifier (50 characters from `0-9` and `a-f`). The optional `known_status` parameter carries the last observed status. A pending invoice can take up to 20 seconds to return by default. Keep one request in flight per invoice and back off after network errors.
+
+### Check with cURL
+
+Set the `CUBEPAY_AUTHORITY` environment variable to the actual invoice identifier for both examples.
+
+```bash
+curl --silent --show-error --fail --max-time 30 --get \
+  'https://cubevps.ir/smspay/status.php' \
+  --data-urlencode "authority=${CUBEPAY_AUTHORITY:?Missing CUBEPAY_AUTHORITY}" \
+  --data-urlencode 'known_status=pending'
+```
+
+### Example response for a pending invoice
+
+```json
+{
+  "success": true,
+  "status": "pending",
+  "seconds_left": 240,
+  "receipt_rejected": false,
+  "redirect": null
+}
+```
+
+**Here, `success: true` only means the lookup succeeded.** Read `status` to decide what to display.
+
+| Status | Bot action |
+|---|---|
+| `pending` | No payment recorded yet. Read the remaining time from `seconds_left`. |
+| `paid` | A deposit was recorded. Call `verify-payment.php` with the merchant token and stored authority. |
+| `verified` | Already verified. Check the fulfillment record to avoid duplicate delivery. |
+| `expired` or `failed` | The invoice expired or failed. Stop polling and withhold delivery. |
+
+`receipt_rejected` indicates whether a receipt was rejected. `redirect` contains a browser return URL or `null`. An invalid identifier returns HTTP `422` and a missing invoice returns `404`. A network error leaves the payment status unknown.
+
+### One status check with Node.js
+
+Run this as an `.mjs` file with Node.js 18 or later. It only prints the status.
+
+```js
+async function getCardStatus(authority) {
+  if (typeof authority !== "string" || !/^[a-f0-9]{50}$/.test(authority)) {
+    throw new Error("Invalid authority");
+  }
+  const url = new URL("https://cubevps.ir/smspay/status.php");
+  url.searchParams.set("authority", authority);
+  url.searchParams.set("known_status", "pending");
+  const response = await fetch(url, {
+    signal: AbortSignal.timeout(30000),
+    redirect: "error"
+  });
+  if (!response.ok) throw new Error(`Status HTTP ${response.status}`);
+  const data = await response.json();
+  const states = ["pending", "paid", "verified", "expired", "failed"];
+  if (data.success !== true || !states.includes(data.status)) {
+    throw new Error("Unexpected status response");
+  }
+  return data.status;
+}
+
+try {
+  const status = await getCardStatus(process.env.CUBEPAY_AUTHORITY);
+  console.log(status);
+} catch {
+  console.error("Could not check payment status");
+  process.exitCode = 1;
+}
+```
+
+**Before fulfillment**, check that the invoice belongs to the current buyer and is a live invoice. Require `success: true` and `status: "verified"` from `verify-payment.php` and match `order_id` and `amount` against the stored order ID and original amount in rials. Use a unique order key to prevent duplicate fulfillment if the callback and the button run concurrently.
 
 ---
 
@@ -118,7 +200,8 @@ POST https://cubevps.ir/smspay/api/verify-payment.php
 | `verified` (duplicate) | `409` | This transaction has already been verified once — don't deliver the service again |
 | `pending` | `402` | No payment recorded yet |
 | `expired` / `failed` | `410` | The transaction's time limit expired, or it failed |
-| Invalid authority | `404` | No such transaction found |
+| Invoice missing | `404` | No such invoice for this merchant |
+| Invalid `authority` | `422` | Incorrect identifier format |
 
 ⚠️ Only the **first** successful `verify-payment` call returns `success: true`. This is intentional so that if it's called twice for any reason (user refresh, your own retry, etc.), you don't deliver the service/credit to the user twice.
 
@@ -141,7 +224,7 @@ As soon as a deposit is detected (from the bank SMS), this request is sent to yo
 {
   "success": true,
   "status": "paid",
-  "authority": "bdc9e0497c121d6187750d53798dae81",
+  "authority": "0123456789abcdef0123456789abcdef0123456789abcdef01",
   "order_id": "ORD123",
   "amount": 200000
 }
