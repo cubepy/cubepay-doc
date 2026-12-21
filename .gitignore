@@ -1,0 +1,23 @@
+# Only public pages and brand assets belong here.
+*
+!*/
+!/.github/workflows/docs-checks.yml
+!/.gitignore
+!/LICENSE
+!/README.md
+!/START-HERE.md
+!/assets/cubepay-banner.svg
+!/cubepay-logo.png
+!/docs/API-REFERENCE.md
+!/docs/INTEGRATION-KITS.md
+!/docs/PRIVACY-POLICY.md
+!/en/README.md
+!/en/START-HERE.md
+!/en/docs/API-REFERENCE.md
+!/en/docs/INTEGRATION-KITS.md
+!/en/integrations/android-sms-forwarder-guide.md
+!/en/integrations/generic-integration-guide.md
+!/en/integrations/ios-shortcuts-sms-forwarding-guide.md
+!/integrations/android-sms-forwarder-guide.md
+!/integrations/generic-integration-guide.md
+!/integrations/ios-shortcuts-sms-forwarding-guide.md
