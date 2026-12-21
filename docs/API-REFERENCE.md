@@ -14,7 +14,7 @@
 
 برای استفاده از API نیاز به یک **توکن دسترسی (API Token)** دارید. این توکن رو از ربات مدیریت فروشندگان (`@cubepy_bot`) بعد از ثبت‌نام و تایید حساب دریافت می‌کنید.
 
-توکن باید در هدر هر درخواست به این شکل ارسال بشه:
+برای ساخت و تأیید تراکنش، توکن رو در هدر بفرستید. [استعلام وضعیت پرداخت](#استعلام-وضعیت-پرداخت) به توکن نیاز نداره.
 
 ```
 Authorization: Bearer YOUR_API_TOKEN
@@ -54,8 +54,8 @@ POST https://cubevps.ir/smspay/api/create-payment.php
 ```json
 {
   "success": true,
-  "authority": "bdc9e0497c121d6187750d53798dae81",
-  "payment_link": "https://cubevps.ir/smspay/pay.php?authority=bdc9e0497c121d6187750d53798dae81",
+  "authority": "0123456789abcdef0123456789abcdef0123456789abcdef01",
+  "payment_link": "https://cubevps.ir/smspay/pay.php?authority=0123456789abcdef0123456789abcdef0123456789abcdef01",
   "pay_amount": 200720,
   "pay_amount_toman": 20072,
   "is_test": false,
@@ -86,6 +86,88 @@ POST https://cubevps.ir/smspay/api/create-payment.php
   "message": "مبلغ نامعتبر است (ریال، حداقل ۱۰۰۰)."
 }
 ```
+
+---
+
+## استعلام وضعیت پرداخت
+
+برای دکمهٔ «بررسی پرداخت» ربات، مقدار `authority` همون سفارش رو از پاسخ `create-payment.php` ذخیره کنید و از روی سرور خودتون بفرستید. این مسیر مخصوص فاکتور کارت‌به‌کارته و توکن فروشنده نمی‌خواد. لینک کامل فاکتور و شناسه‌اش رو عمومی نکنید.
+
+```http
+GET https://cubevps.ir/smspay/status.php?authority=AUTHORITY
+```
+
+جای `AUTHORITY` شناسهٔ واقعی فاکتور رو بذارید (۵۰ کاراکتر از `0-9` و `a-f`). با پارامتر اختیاری `known_status` می‌تونید آخرین وضعیت شناخته‌شده رو بفرستید. برای فاکتور در انتظار، پاسخ ممکنه به‌طور پیش‌فرض تا ۲۰ ثانیه طول بکشه. برای هر فاکتور فقط یک درخواست همزمان بفرستید و در صورت قطع ارتباط با فاصله دوباره بررسی کنید.
+
+### نمونهٔ استعلام با cURL
+
+در هر دو نمونه، متغیر محیطی `CUBEPAY_AUTHORITY` رو با شناسهٔ واقعی فاکتور تنظیم کنید.
+
+```bash
+curl --silent --show-error --fail --max-time 30 --get \
+  'https://cubevps.ir/smspay/status.php' \
+  --data-urlencode "authority=${CUBEPAY_AUTHORITY:?Missing CUBEPAY_AUTHORITY}" \
+  --data-urlencode 'known_status=pending'
+```
+
+### نمونهٔ پاسخ برای فاکتور در انتظار
+
+```json
+{
+  "success": true,
+  "status": "pending",
+  "seconds_left": 240,
+  "receipt_rejected": false,
+  "redirect": null
+}
+```
+
+**اینجا `success: true` فقط یعنی استعلام انجام شده.** برای نمایش نتیجه، فیلد `status` رو بخونید.
+
+| وضعیت | اقدام ربات |
+|---|---|
+| `pending` | هنوز واریزی ثبت نشده. زمان باقی‌مونده رو از `seconds_left` بخونید. |
+| `paid` | واریز ثبت شده. برای تأیید نهایی، `verify-payment.php` رو با توکن فروشنده و شناسهٔ ذخیره‌شده صدا بزنید. |
+| `verified` | قبلاً تأیید شده. سابقهٔ تحویل رو بررسی کنید تا سفارش دوباره تحویل داده نشه. |
+| `expired` یا `failed` | فاکتور منقضی یا ناموفق شده. تحویل ندید و بررسی دوره‌ای رو متوقف کنید. |
+
+`receipt_rejected` وضعیت رد رسید رو نشون می‌ده. `redirect` ممکنه آدرس بازگشت مرورگر یا `null` باشه. برای شناسهٔ نامعتبر کد `422` و برای فاکتور پیدا نشده کد `404` برمی‌گرده. خطای ارتباطی یعنی وضعیت هنوز مشخص نیست.
+
+### نمونهٔ Node.js برای یک بار بررسی
+
+کد رو با Node.js 18 یا بالاتر در یک فایل `.mjs` اجرا کنید. این نمونه فقط وضعیت رو چاپ می‌کنه.
+
+```js
+async function getCardStatus(authority) {
+  if (typeof authority !== "string" || !/^[a-f0-9]{50}$/.test(authority)) {
+    throw new Error("Invalid authority");
+  }
+  const url = new URL("https://cubevps.ir/smspay/status.php");
+  url.searchParams.set("authority", authority);
+  url.searchParams.set("known_status", "pending");
+  const response = await fetch(url, {
+    signal: AbortSignal.timeout(30000),
+    redirect: "error"
+  });
+  if (!response.ok) throw new Error(`Status HTTP ${response.status}`);
+  const data = await response.json();
+  const states = ["pending", "paid", "verified", "expired", "failed"];
+  if (data.success !== true || !states.includes(data.status)) {
+    throw new Error("Unexpected status response");
+  }
+  return data.status;
+}
+
+try {
+  const status = await getCardStatus(process.env.CUBEPAY_AUTHORITY);
+  console.log(status);
+} catch {
+  console.error("Could not check payment status");
+  process.exitCode = 1;
+}
+```
+
+**قبل از تحویل** مطمئن بشید فاکتور برای همین کاربر ساخته شده و آزمایشی نیست. فقط با پاسخ موفق `verify-payment.php` شامل `success: true` و `status: "verified"`، بعد از تطبیق `order_id` و `amount` با شناسه و مبلغ اولیهٔ سفارش به ریال، تحویل رو یک‌بار ثبت کنید. اگر کال‌بک و دکمهٔ بررسی همزمان اجرا شدن، از ثبت تکراری با کلید یکتای سفارش جلوگیری کنید.
 
 ---
 
@@ -128,7 +210,8 @@ POST https://cubevps.ir/smspay/api/verify-payment.php
 | `verified` (تکراری) | `409` | این تراکنش قبلاً یک‌بار تایید شده — دوباره سرویس نسازید |
 | `pending` | `402` | هنوز پرداختی ثبت نشده |
 | `expired` / `failed` | `410` | مهلت تراکنش تمام شده یا ناموفق بوده |
-| authority نامعتبر | `404` | چنین تراکنشی یافت نشد |
+| تراکنش پیدا نشد | `404` | این فاکتور برای فروشنده پیدا نشد |
+| `authority` نامعتبر | `422` | قالب شناسه درست نیست |
 
 ⚠️ فقط **اولین** فراخوانی موفق `verify-payment` مقدار `success: true` برمی‌گردونه. این عمداً این‌طوریه تا اگه به‌هر دلیلی (رفرش کاربر، تلاش دوباره‌ی خودتون و…) دوبار صدا زده بشه، سرویس/شارژ رو دوبار به کاربر ندید.
 
@@ -151,7 +234,7 @@ POST https://cubevps.ir/smspay/api/verify-payment.php
 {
   "success": true,
   "status": "paid",
-  "authority": "bdc9e0497c121d6187750d53798dae81",
+  "authority": "0123456789abcdef0123456789abcdef0123456789abcdef01",
   "order_id": "ORD123",
   "amount": 200000
 }
@@ -166,7 +249,7 @@ POST https://cubevps.ir/smspay/api/verify-payment.php
 
 🔐 **این آدرس امضا ندارد.** هر کسی که آدرس سرور شما را بداند می‌تواند یک POST جعلی بفرستد. پس کال‌بک را فقط به‌عنوان «بیدارباش» بگیرید و تصمیم نهایی را **تنها** بر اساس پاسخ `verify-payment` بگیرید.
 
-⏱ **کال‌بک دوباره فرستاده نمی‌شود.** تایم‌اوت ۱۰ ثانیه است و حداکثر ۳ ریدایرکت دنبال می‌شود؛ اگر سرور شما آن لحظه در دسترس نباشد، تلاش مجددی در کار نیست. برای همین فاکتورهای `pending` را خودتان هم گاهی با `status.php` بررسی کنید تا سفارش مشتری معلق نماند.
+⏱ اگر کال‌بک به سرورتون نرسید، [وضعیت فاکتور](#استعلام-وضعیت-پرداخت) رو بررسی کنید. برای کال‌بک و استعلام دستی از همون منطق تأیید و تحویل استفاده کنید.
 
 ---
 

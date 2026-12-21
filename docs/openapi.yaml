@@ -54,8 +54,8 @@ paths:
                 $ref: "#/components/schemas/CreatePaymentResponse"
               example:
                 success: true
-                authority: "bdc9e0497c121d6187750d53798dae81"
-                payment_link: "https://cubevps.ir/smspay/pay.php?authority=bdc9e0497c121d6187750d53798dae81"
+                authority: "0123456789abcdef0123456789abcdef0123456789abcdef01"
+                payment_link: "https://cubevps.ir/smspay/pay.php?authority=0123456789abcdef0123456789abcdef0123456789abcdef01"
                 pay_amount: 200720
                 pay_amount_toman: 20072
         "401":
@@ -68,6 +68,64 @@ paths:
           description: موجودی کیف‌پول کارمزد کافی نیست
         "503":
           description: ظرفیت فاکتور همزمان پر است
+
+  /smspay/status.php:
+    get:
+      tags: [Payment]
+      operationId: getCardPaymentStatus
+      security: []
+      summary: استعلام وضعیت فاکتور کارت‌به‌کارت
+      description: >
+        پاسخ فاکتور در انتظار ممکن است به‌طور پیش‌فرض تا ۲۰ ثانیه طول بکشد.
+        موفقیت استعلام مجوز تحویل نیست. قبل از تحویل، verify-payment.php را فراخوانی کنید.
+      parameters:
+        - name: authority
+          in: query
+          required: true
+          description: شناسهٔ ذخیره‌شده هنگام ایجاد فاکتور
+          schema:
+            type: string
+            pattern: '^[a-f0-9]{50}$'
+          example: "0123456789abcdef0123456789abcdef0123456789abcdef01"
+        - name: known_status
+          in: query
+          description: آخرین وضعیت مشاهده‌شده
+          schema:
+            type: string
+          example: pending
+      responses:
+        "200":
+          description: نتیجهٔ استعلام
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, status, seconds_left, receipt_rejected, redirect]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  status:
+                    type: string
+                    enum: [pending, paid, verified, expired, failed]
+                  seconds_left:
+                    type: integer
+                    minimum: 0
+                  receipt_rejected:
+                    type: boolean
+                  redirect:
+                    type: string
+                    nullable: true
+              example:
+                success: true
+                status: pending
+                seconds_left: 240
+                receipt_rejected: false
+                redirect: null
+        "404":
+          description: فاکتور پیدا نشد
+        "422":
+          description: شناسهٔ فاکتور ارسال نشده یا نامعتبر است
 
   /smspay/api/verify-payment.php:
     post:
@@ -83,7 +141,7 @@ paths:
             schema:
               $ref: "#/components/schemas/VerifyPaymentRequest"
             example:
-              authority: "bdc9e0497c121d6187750d53798dae81"
+              authority: "0123456789abcdef0123456789abcdef0123456789abcdef01"
       responses:
         "200":
           description: تراکنش با موفقیت تایید شد (اولین بار)
@@ -105,6 +163,8 @@ paths:
           description: مهلت تراکنش تمام شده یا ناموفق بوده است
         "404":
           description: چنین تراکنشی یافت نشد
+        "422":
+          description: شناسهٔ فاکتور ارسال نشده یا نامعتبر است
 
   /pay/create-order.php:
     post:
@@ -140,7 +200,7 @@ paths:
                     success: true
                     method: "card"
                     pay_page_url: "https://cubevps.ir/smspay/pay.php?authority=bdc9e0497c..."
-                    authority: "bdc9e0497c121d6187750d53798dae81"
+                    authority: "0123456789abcdef0123456789abcdef0123456789abcdef01"
                 crypto:
                   summary: مسیر فقط-کریپتویی
                   value:
@@ -308,6 +368,7 @@ components:
           type: boolean
         authority:
           type: string
+          pattern: '^[a-f0-9]{50}$'
           description: کد یکتای تراکنش
         payment_link:
           type: string
@@ -326,6 +387,7 @@ components:
       properties:
         authority:
           type: string
+          pattern: '^[a-f0-9]{50}$'
           description: کد دریافتی از مرحله ایجاد تراکنش
 
     VerifyPaymentResponse:

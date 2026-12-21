@@ -1,3 +1,7 @@
+## 2026-12-21 — Card payment status
+
+Added [status lookup examples](./docs/API-REFERENCE.md#check-payment-status) for cURL and Node.js, explained when to verify a payment, and documented `GET /smspay/status.php` in OpenAPI.
+
 ## 2026-10-21 — Retired-service cleanup and Android 2.8.2
 
 Removed discontinued-service instructions from the current documentation. App 2.8.2 build 80 removes the old transaction badge and unused resources while preserving settings, reports and the sending queue. [Official app](https://github.com/cubepy/cubepay-doc/releases/tag/android-latest).
