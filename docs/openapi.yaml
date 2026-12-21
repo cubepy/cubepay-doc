@@ -69,6 +69,75 @@ paths:
         "503":
           description: ظرفیت فاکتور همزمان پر است
 
+  /smspay/api/payment-status.php:
+    post:
+      tags: [Payment]
+      summary: استعلام اختصاصی فروشنده
+      description: >
+        اختیاری و وابسته به فعال‌سازی سرور. توکن و فاکتور باید از یک حساب و محیط باشند. برای تحویل حتماً تأیید نهایی را انجام دهید.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerifyPaymentRequest"
+            example:
+              authority: "0123456789abcdef0123456789abcdef0123456789abcdef01"
+      responses:
+        "200":
+          description: وضعیت فعلی فاکتور
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, status, order_id, amount, is_test, seconds_left, receipt_rejected]
+                properties:
+                  success: { type: boolean, enum: [true] }
+                  status: { type: string, enum: [pending, paid, verified, expired, failed] }
+                  order_id: { type: string }
+                  amount: { type: integer, format: int64, description: "مبلغ اصلی به ریال" }
+                  is_test: { type: boolean }
+                  seconds_left: { type: integer, minimum: 0 }
+                  receipt_rejected: { type: boolean }
+              example:
+                success: true
+                status: pending
+                order_id: "ORD123"
+                amount: 200000
+                is_test: false
+                seconds_left: 240
+                receipt_rejected: false
+        "401":
+          description: توکن نامعتبر یا غایب
+        "403":
+          description: حساب فعال نشده است
+        "404":
+          description: فاکتور در این حساب و محیط پیدا نشد
+        "405":
+          description: فقط POST مجاز است
+        "422":
+          description: شناسهٔ نامعتبر
+        "429":
+          description: عبور از سقف استعلام
+          headers:
+            Retry-After:
+              description: زمان انتظار به ثانیه
+              schema: { type: integer, minimum: 1 }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, retry_after]
+                properties:
+                  success: { type: boolean, enum: [false] }
+                  message: { type: string }
+                  retry_after: { type: integer, minimum: 1 }
+        "503":
+          description: استعلام موقتاً در دسترس نیست
+
+  /smspay/api/v1/payment-status.php:
+    $ref: "#/paths/~1smspay~1api~1payment-status.php"
+
   /smspay/status.php:
     get:
       tags: [Payment]
