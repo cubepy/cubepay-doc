@@ -1,0 +1,67 @@
+name: Public pages
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+
+jobs:
+  public-pages:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check published files and links
+        shell: python
+        run: |
+          import re
+          import subprocess
+          from pathlib import Path
+          from xml.etree import ElementTree
+
+          allowed = set("""
+          .github/workflows/docs-checks.yml
+          .gitignore
+          LICENSE
+          README.md
+          START-HERE.md
+          assets/cubepay-banner.svg
+          cubepay-logo.png
+          docs/API-REFERENCE.md
+          docs/INTEGRATION-KITS.md
+          docs/PRIVACY-POLICY.md
+          en/README.md
+          en/START-HERE.md
+          en/docs/API-REFERENCE.md
+          en/docs/INTEGRATION-KITS.md
+          en/integrations/android-sms-forwarder-guide.md
+          en/integrations/generic-integration-guide.md
+          en/integrations/ios-shortcuts-sms-forwarding-guide.md
+          integrations/android-sms-forwarder-guide.md
+          integrations/generic-integration-guide.md
+          integrations/ios-shortcuts-sms-forwarding-guide.md
+          """.split())
+          tracked = set(subprocess.check_output(["git", "ls-files", "-z"]).decode().rstrip("\0").split("\0"))
+          if tracked != allowed or any(Path(p).is_symlink() for p in tracked):
+              raise SystemExit("Review the public page list before publishing.")
+          links = {
+              "https://cubevps.ir/panel/", "https://cubevps.ir/panel/help/",
+              "https://t.me/cubepy_bot", "https://t.me/cube_sup", "https://t.me/cubepy",
+              "https://t.me/pay66b", "https://policies.google.com/privacy"
+          }
+          ElementTree.parse("assets/cubepay-banner.svg")
+          for p in sorted(tracked):
+              if not p.endswith(".md"):
+                  continue
+              page = Path(p).read_text(encoding="utf-8")
+              if not page.strip() or "```" in page:
+                  raise SystemExit("Expected a public information page.")
+              for url in re.findall(r'(?:\]\(|(?:href|src)=")([^")]+)', page):
+                  if url in links:
+                      continue
+                  target = (Path(p).parent / url).resolve()
+                  if not target.is_relative_to(Path.cwd()) or str(target.relative_to(Path.cwd())) not in allowed:
+                      raise SystemExit("Review a link in " + p)
+          print("Public file list, banner and page links checked.")
